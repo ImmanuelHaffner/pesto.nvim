@@ -126,6 +126,9 @@ vim.g.pesto = {
   --- When this option is true and when you are using the default runner, a
   --- terminal buffer will be opened automatically when bazel is invoked.
   auto_open_build_term = true,
+  --- Height of the build window: rows, or a function returning them, called
+  --- whenever the window is created. nil keeps Neovim's default split height.
+  build_term_height = nil,
   --- This list is used to determine the errorformat string used to parse the
   --- output of a failed action. It effectively defines a mapping from Bazel
   --- action mnemonics to errorformats.

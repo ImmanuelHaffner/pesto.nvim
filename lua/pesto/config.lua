@@ -85,6 +85,13 @@ local M = {}
 --- terminal buffer will be opened automatically when bazel is invoked.
 ---@field auto_open_build_term boolean
 ---
+--- Height in rows of the build window, when Pesto creates it. Either a
+--- number or a function returning one, called each time the window is
+--- created so it can adapt to the editor's current size. The window is given
+--- 'winfixheight' so later splits keep it at that height. When nil, Neovim's
+--- default split height applies.
+---@field build_term_height integer|(fun(): integer)|nil
+---
 --- This list is used to determine the errorformat string to use to parse the
 --- output of a failed action. It effectively defines a mapping from Bazel
 --- action mnemonics to errorformats.

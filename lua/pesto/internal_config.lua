@@ -53,6 +53,18 @@ function InternalConfig:get_auto_open_build_term()
   return self:_resolve_config('auto_open_build_term')
 end
 
+---@return integer|nil
+function InternalConfig:get_build_term_height()
+  local height = self:_resolve_config('build_term_height')
+  if type(height) == 'function' then
+    height = height()
+  end
+  if height == nil then
+    return nil
+  end
+  return math.max(1, math.floor(height))
+end
+
 ---@return pesto.ActionErrorformat[]
 function InternalConfig:get_errorformats()
   local errorformats = self:_resolve_config('errorformats')

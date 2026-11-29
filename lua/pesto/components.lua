@@ -114,7 +114,8 @@ components.build_subcommand = _build_subcommand --[[@as pesto.BuildSubcommand]]
 ---@return pesto.BuildWindowManager
 local function _build_window_manager()
   return require('pesto.runner.default.build_window_manager'):new(
-    components.build_event_file_loader
+    components.build_event_file_loader,
+    components.internal_config
   )
 end
 components.build_window_manager = _build_window_manager --[[@as pesto.BuildWindowManager]]

@@ -57,6 +57,9 @@ instead just set `vim.g.pesto`. Here is the default configuration:
         --- When this option is true and when you are using the default runner, a
         --- terminal buffer will be opened automatically when bazel is invoked.
         auto_open_build_term = true,
+        --- Height of the build window: rows, or a function returning them.
+        --- nil keeps Neovim's default split height.
+        build_term_height = nil,
         --- This list is used to determine the errorformat string to use to parse the
         --- output of a failed action. It effectively defines a mapping from Bazel
         --- action mnemonics to errorformats.
@@ -241,6 +244,23 @@ Config fields                                                *pesto.config.field
 
     Regardless of whether or not the default runner opens, Pesto will always
     send a notification for the build result.
+
+`build_term_height`                               *pesto.config.build_term_height*
+    type: `integer|fun(): integer|nil`
+    default: `nil`
+
+    Height in rows of the build window, applied when Pesto creates it. A
+    function is called each time the window is created, so the height can
+    follow the editor's current size:
+>lua
+    build_term_height = function()
+      return math.max(5, math.min(15, math.floor(vim.o.lines * 0.1)))
+    end,
+<
+    When a height is set, the window also gets 'winfixheight', so that
+    'equalalways' does not resize it when another window, such as the
+    quickfix window, is opened. When `nil`, Neovim's default split height
+    applies.
 
 `errorformats`                                         *pesto.config.errorformats*
     type: `pesto.ActionErrorformat[]`

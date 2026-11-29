@@ -26,6 +26,7 @@
 ---@class pesto.BuildWindowManager
 ---@field private _current_build_info pesto.BuildWindowManager.BuildInfo|nil
 ---@field private _build_event_file_loader pesto.BuildEventFileLoader
+---@field private _internal_config pesto.InternalConfig|nil
 local BuildWindowManager = {}
 BuildWindowManager.__index = BuildWindowManager
 
@@ -40,12 +41,14 @@ BuildWindowManager.AUTOCOMMAND_GROUP = 'pesto.default.buildWindowManager'
 --- 2. The build summary buffer, which shows the high-level overview of the successful/failed targets
 --- There should be only one build window per Neovim session
 ---@param build_event_file_loader pesto.BuildEventFileLoader
+---@param internal_config pesto.InternalConfig|nil
 ---@return pesto.BuildWindowManager
-function BuildWindowManager:new(build_event_file_loader)
+function BuildWindowManager:new(build_event_file_loader, internal_config)
   local o = setmetatable({}, BuildWindowManager)
 
   o._current_build_info = nil
   o._build_event_file_loader = build_event_file_loader
+  o._internal_config = internal_config
 
   vim.api.nvim_create_augroup(BuildWindowManager.AUTOCOMMAND_GROUP, {})
 
@@ -354,8 +357,13 @@ end
 function BuildWindowManager:_get_or_create_tab_build_window(tabpage, buf_id)
   local build_win_ids = self:find_build_windows(tabpage)
   if #build_win_ids == 0 then
-    vim.cmd('botright below new')
+    local height = self._internal_config and self._internal_config:get_build_term_height()
+    vim.cmd(string.format('botright %snew', height or ''))
     local new_win_id = vim.api.nvim_get_current_win()
+    if height ~= nil then
+      -- Otherwise 'equalalways' resizes it on the next split, e.g. the quickfix window.
+      vim.wo[new_win_id].winfixheight = true
+    end
     vim.api.nvim_win_set_buf(new_win_id, buf_id)
     return { new_win_id }
   else
