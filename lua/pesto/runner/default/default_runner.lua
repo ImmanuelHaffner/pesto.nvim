@@ -101,10 +101,11 @@ function DefaultRunner.__call(self, opts)
       -- Listeners are told only once the quickfix list is complete, so that
       -- they can act on the build's errors.
       local emitted = false
-      local function on_quickfix_done()
+      ---@param qf_id integer|nil
+      local function on_quickfix_done(qf_id)
         if not emitted then
           emitted = true
-          event_data.qf_id = vim.fn.getqflist({ id = 0 }).id
+          event_data.qf_id = qf_id
           events.emit_build_finished(event_data)
         end
       end

@@ -18,7 +18,7 @@ M.BUILD_FAILED = 'PestoBuildFailed'
 --- load the quickfix list for such builds.
 ---@field superseded boolean
 --- ID of the quickfix list holding the build's errors (see `:h
---- quickfix-ID`), nil for superseded builds.
+--- quickfix-ID`), nil for superseded builds and when no list was loaded.
 ---@field qf_id integer|nil
 
 --- Emits `PestoBuildSucceeded` or `PestoBuildFailed`, depending on the exit

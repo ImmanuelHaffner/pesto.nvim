@@ -2,9 +2,11 @@
 ---@field build_event_tree pesto.BuildEventTree|nil
 ---@field progress_logs string[]|nil
 ---@field workspace_root string
+--- Called once the first items are in the list, which is then the current one.
 ---@field on_first_quickfix_loaded function|nil
---- Called once loading has finished, whether or not it succeeded.
----@field on_done function|nil
+--- Called once loading has finished, whether or not it succeeded, with the ID
+--- of the list the items went into.
+---@field on_done fun(qf_id: integer)|nil
 
 ---@class pesto.QuickfixLoader
 ---@field private _action_logs_quickfix_item_loader pesto.ActionLogsQuickfixItemLoader
@@ -33,17 +35,28 @@ function QuickfixLoader:new(
   return o
 end
 
+--- Loads the items into a new quickfix list at the end of the stack.
 ---@param opts pesto.QuickfixLoader.LoadQuickfixOpts
+---@return integer qf_id ID of that list (see `:h quickfix-ID`)
 function QuickfixLoader:load_quickfix(opts)
-  -- clear quickfix list
-  vim.fn.setqflist({}, 'r', { title = 'pesto: bazel build', lines = {} })
+  -- A list of its own, addressed by ID: loading is asynchronous, so by the time
+  -- items arrive the current list may belong to another build, or to the user.
+  vim.fn.setqflist({}, ' ', {
+    nr = '$',
+    title = string.format('pesto: bazel build (%s)', vim.fn.fnamemodify(opts.workspace_root, ':~')),
+  })
+  local qf_id = vim.fn.getqflist({ nr = '$', id = 0 }).id
 
   ---@type boolean
   local called_on_first_quickfix_loaded = false
 
   local function on_items_loaded(qf_items)
-    vim.fn.setqflist(qf_items, 'a')
+    vim.fn.setqflist({}, 'a', { id = qf_id, items = qf_items })
     if not called_on_first_quickfix_loaded then
+      local nr = vim.fn.getqflist({ id = qf_id, nr = 0 }).nr
+      if nr > 0 then
+        vim.cmd(string.format('silent %dchistory', nr))
+      end
       if opts.on_first_quickfix_loaded ~= nil then
         opts.on_first_quickfix_loaded()
       end
@@ -76,7 +89,7 @@ function QuickfixLoader:load_quickfix(opts)
     if not called_on_done then
       called_on_done = true
       if opts.on_done ~= nil then
-        opts.on_done()
+        opts.on_done(qf_id)
       end
     end
   end
@@ -106,6 +119,7 @@ function QuickfixLoader:load_quickfix(opts)
     )
     on_done()
   end
+  return qf_id
 end
 
 return QuickfixLoader

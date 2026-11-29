@@ -630,7 +630,8 @@ Events
                          before it finished. Pesto stops such builds and does
                          not load their quickfix list.
       • {qf_id}          (`integer?`) |quickfix-ID| of the list holding the
-                         build's errors; nil for superseded builds.
+                         build's errors; nil for superseded builds and when
+                         no list was loaded.
 >lua
     local id = require('pesto').run({ cmd = { 'build', '//foo:bar' } })
     vim.api.nvim_create_autocmd('User', {
@@ -681,7 +682,12 @@ mnemonic and a URI pointing to the action's stderr output.
 
 Pesto fetches the failed action's output and then uses the mnemonic as a key to
 look up which errorformat it should use to parse the output load into the
-quickfix list (|pesto.config.errorformats|)
+quickfix list (|pesto.config.errorformats|).
+
+Each build gets a quickfix list of its own, added at the end of the quickfix
+stack and made the current list once its first errors arrive. Earlier builds'
+lists stay reachable with |:colder|, and a build that finishes while another
+build's list is still loading never writes into that list.
 
 Note: Pesto does not parse the progress output that Bazel emits during
 execution. Pesto's primary source of build information is the build events log.
