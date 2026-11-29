@@ -60,6 +60,9 @@ instead just set `vim.g.pesto`. Here is the default configuration:
         --- Height of the build window: rows, or a function returning them.
         --- nil keeps Neovim's default split height.
         build_term_height = nil,
+        --- Register the build terminal with toggleterm.nvim: false, true, or
+        --- { id = 99, hidden = false }.
+        build_term_toggleterm = false,
         --- This list is used to determine the errorformat string to use to parse the
         --- output of a failed action. It effectively defines a mapping from Bazel
         --- action mnemonics to errorformats.
@@ -261,6 +264,28 @@ Config fields                                                *pesto.config.field
     'equalalways' does not resize it when another window, such as the
     quickfix window, is opened. When `nil`, Neovim's default split height
     applies.
+
+`build_term_toggleterm`                       *pesto.config.build_term_toggleterm*
+    type: `boolean|{ id: integer?, hidden: boolean? }`
+    default: `false`
+
+    Registers the build terminal with toggleterm.nvim as terminal `id`
+    (default `99`), so that toggleterm's pickers (`:TermSelect`, telescope
+    extensions built on toggleterm's terminal list) and `:99ToggleTerm` reach
+    it. `true` uses the defaults. With `hidden = true` the terminal is kept out
+    of those lists and of a count-less `:ToggleTerm`, as with toggleterm's own
+    `hidden` terminals; only `:99ToggleTerm` reaches it then.
+
+    Pesto still runs Bazel itself: the single registered terminal follows each
+    new build's buffer. Toggling it open or closed in toggleterm's default
+    horizontal direction uses Pesto's build window, with
+    |pesto.config.build_term_height|. Other directions, such as toggleterm's
+    float, are left to toggleterm. While the build window shows the build
+    summary, toggleterm sees the terminal as closed.
+
+    toggleterm's `on_create` hook runs for each build's buffer. If another
+    toggleterm terminal already holds `id`, Pesto warns once and does not
+    register the build terminal.
 
 `errorformats`                                         *pesto.config.errorformats*
     type: `pesto.ActionErrorformat[]`

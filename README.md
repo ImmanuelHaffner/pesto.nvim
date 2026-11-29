@@ -129,6 +129,9 @@ vim.g.pesto = {
   --- Height of the build window: rows, or a function returning them, called
   --- whenever the window is created. nil keeps Neovim's default split height.
   build_term_height = nil,
+  --- Register the build terminal with toggleterm.nvim, so that toggleterm's
+  --- pickers and `:99ToggleTerm` reach it: false, true, or { id = 99, hidden = false }.
+  build_term_toggleterm = false,
   --- This list is used to determine the errorformat string used to parse the
   --- output of a failed action. It effectively defines a mapping from Bazel
   --- action mnemonics to errorformats.

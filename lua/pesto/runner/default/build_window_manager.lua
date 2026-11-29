@@ -27,6 +27,7 @@
 ---@field private _current_build_info pesto.BuildWindowManager.BuildInfo|nil
 ---@field private _build_event_file_loader pesto.BuildEventFileLoader
 ---@field private _internal_config pesto.InternalConfig|nil
+---@field private _toggleterm_registration pesto.ToggletermRegistration|nil
 local BuildWindowManager = {}
 BuildWindowManager.__index = BuildWindowManager
 
@@ -113,7 +114,14 @@ function BuildWindowManager:start_new_build(opts)
         if build_info ~= self._current_build_info then
           -- A newer build replaced this one and stopped it; its buffer is no
           -- longer shown, so there is nothing left to set up or report.
-          vim.api.nvim_buf_delete(term_buf_id, { force = true })
+          if vim.api.nvim_buf_is_valid(term_buf_id) then
+            vim.api.nvim_buf_delete(term_buf_id, { force = true })
+          end
+          return
+        end
+
+        -- Deleted from outside, e.g. shut down from toggleterm.
+        if not vim.api.nvim_buf_is_valid(term_buf_id) then
           return
         end
 
@@ -146,6 +154,8 @@ function BuildWindowManager:start_new_build(opts)
     )
   )
 
+  self:_register_with_toggleterm(build_info)
+
   if opts.auto_open then
     self:_get_or_create_tab_build_window(0, build_info.term_buf_id)
   end
@@ -153,6 +163,35 @@ function BuildWindowManager:start_new_build(opts)
   self:view_build_term()
 
   self:_clean_up_old_bufs()
+end
+
+---@private
+---@param build_info pesto.BuildWindowManager.BuildInfo
+function BuildWindowManager:_register_with_toggleterm(build_info)
+  local toggleterm_config = self._internal_config
+    and self._internal_config:get_build_term_toggleterm()
+  if toggleterm_config == nil or build_info.job_id == nil or build_info.job_id <= 0 then
+    return
+  end
+  if self._toggleterm_registration == nil then
+    self._toggleterm_registration =
+      require('pesto.runner.default.toggleterm_registration'):new(self)
+  end
+  -- The Bazel subcommand and targets, without the executable or the options
+  -- Pesto injected.
+  local words = vim
+    .iter(vim.list_slice(build_info.new_build_options.term_command, 2))
+    :filter(function(arg)
+      return not vim.startswith(arg, '-')
+    end)
+    :totable()
+  self._toggleterm_registration:register({
+    id = toggleterm_config.id,
+    hidden = toggleterm_config.hidden,
+    buf_id = build_info.term_buf_id,
+    job_id = build_info.job_id,
+    name = 'Pesto: ' .. table.concat(words, ' '),
+  })
 end
 
 ---@private
@@ -248,7 +287,10 @@ function BuildWindowManager:get_term_buf_id()
 end
 
 function BuildWindowManager:open_build_term()
-  if self._current_build_info == nil then
+  if
+    self._current_build_info == nil
+    or not vim.api.nvim_buf_is_valid(self._current_build_info.term_buf_id)
+  then
     return nil
   end
   self:_get_or_create_tab_build_window(0, self._current_build_info.term_buf_id)
@@ -256,7 +298,10 @@ function BuildWindowManager:open_build_term()
 end
 
 function BuildWindowManager:view_build_term()
-  if self._current_build_info ~= nil then
+  if
+    self._current_build_info ~= nil
+    and vim.api.nvim_buf_is_valid(self._current_build_info.term_buf_id)
+  then
     self:_view_buf(self._current_build_info.term_buf_id)
   end
 end

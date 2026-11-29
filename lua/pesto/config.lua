@@ -51,6 +51,15 @@ local M = {}
 --- pesto.InternalConfig.DEFAULT_BASH_COMPLETION_SCRIPTS.
 ---@field bash_completion_script string|nil
 
+---@class pesto.BuildTermToggletermConfig
+---
+--- toggleterm ID of the build terminal, e.g. for `:99ToggleTerm`.
+---@field id integer|nil Default: 99
+---
+--- Keep the build terminal out of toggleterm's lists and its count-less
+--- `:ToggleTerm`, as toggleterm's own `hidden` does.
+---@field hidden boolean|nil Default: false
+
 ---@class pesto.Config
 ---
 --- Name of bazel binary that Pesto invokes. Should be on your `$PATH` or a
@@ -91,6 +100,10 @@ local M = {}
 --- 'winfixheight' so later splits keep it at that height. When nil, Neovim's
 --- default split height applies.
 ---@field build_term_height integer|(fun(): integer)|nil
+---
+--- Registers the build terminal with toggleterm.nvim, so that toggleterm's
+--- pickers and toggle commands reach it. See pesto.BuildTermToggletermConfig.
+---@field build_term_toggleterm boolean|pesto.BuildTermToggletermConfig|nil
 ---
 --- This list is used to determine the errorformat string to use to parse the
 --- output of a failed action. It effectively defines a mapping from Bazel

@@ -65,6 +65,18 @@ function InternalConfig:get_build_term_height()
   return math.max(1, math.floor(height))
 end
 
+---@return {id: integer, hidden: boolean}|nil nil when the build terminal is not registered with toggleterm
+function InternalConfig:get_build_term_toggleterm()
+  local value = self:_resolve_config('build_term_toggleterm')
+  if not value then
+    return nil
+  end
+  if value == true then
+    value = {}
+  end
+  return { id = value.id or 99, hidden = value.hidden == true }
+end
+
 ---@return pesto.ActionErrorformat[]
 function InternalConfig:get_errorformats()
   local errorformats = self:_resolve_config('errorformats')
